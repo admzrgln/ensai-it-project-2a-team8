@@ -202,9 +202,8 @@ class BookingDao(metaclass=Singleton):
         """
         conn = DBConnector().get_connection()
         try:
-            with conn:  # COMMIT at the end, ROLLBACK if an exception is raised
+            with conn:
                 with conn.cursor() as cur:
-                    # 1. Take the seats (nothing happens if there are not enough left)
                     cur.execute(
                         """
                         UPDATE public.screening
@@ -219,7 +218,6 @@ class BookingDao(metaclass=Singleton):
                         conn.rollback()
                         return False
 
-                    # 2. Create the booking
                     cur.execute(
                         """
                         INSERT INTO public.booking
@@ -236,12 +234,11 @@ class BookingDao(metaclass=Singleton):
                         },
                     )
                     row = _fetch_row(cur)
-                    if row is None:  # impossible: INSERT ... RETURNING always returns a row
+                    if row is None:
                         raise RuntimeError("The booking was not created")
                     booking.id_booking = row["id_booking"]
                     booking.booking_date = row["booking_date"]
 
-                    # 3. Create one ticket per person
                     for t in booking.tickets:
                         cur.execute(
                             """
@@ -266,7 +263,7 @@ class BookingDao(metaclass=Singleton):
                             },
                         )
                         ticket_row = _fetch_row(cur)
-                        if ticket_row is None:  # impossible: INSERT ... RETURNING always returns a row
+                        if ticket_row is None:
                             raise RuntimeError("The ticket was not created")
                         t.id_ticket = ticket_row["id_ticket"]
                         t.id_booking = booking.id_booking
